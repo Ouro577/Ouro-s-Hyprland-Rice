@@ -1,4 +1,4 @@
-# Nestea's Rice
+# Ouro's Rice
 
 A Hyprland desktop for Arch Linux: a small bar written in Rust, twelve themes that recolour everything at once, and an installer that saves your old setup before it touches anything.
 
