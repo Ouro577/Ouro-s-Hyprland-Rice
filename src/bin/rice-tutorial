@@ -323,7 +323,7 @@ def sound_card():
 
 class Tutorial(Gtk.Window):
     def __init__(self):
-        super().__init__(title="Nestea's Rice · Tutorial")
+        super().__init__(title="Ouro's Rice · Tutorial")
         self.index = 0
         self.set_decorated(False)
         self.set_app_paintable(True)
@@ -354,7 +354,7 @@ class Tutorial(Gtk.Window):
         card.set_valign(Gtk.Align.CENTER)
         backdrop.pack_start(card, True, True, 0)
         header = Gtk.Box(spacing=10)
-        header.pack_start(label('NESTEA / RICE', 'eyebrow'), True, True, 0)
+        header.pack_start(label('OURO / RICE', 'eyebrow'), True, True, 0)
         self.count = label('', 'count')
         header.pack_end(self.count, False, False, 0)
         outer.pack_start(header, False, False, 0)

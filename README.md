@@ -7,7 +7,7 @@ A Hyprland desktop for Arch Linux: a small bar written in Rust, twelve themes th
 ## Install
 
 ```sh
-git clone https://github.com/Ouro577/Nestea-s-Hyprland-Rice.git ~/rice
+git clone https://github.com/Ouro577/Ouro-s-Hyprland-Rice.git ~/rice
 cd ~/rice
 ./install
 ```

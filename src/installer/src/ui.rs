@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-const TITLE: &str = "N E S T E A ' S   R I C E";
+const TITLE: &str = "O U R O ' S   R I C E";
 const TAGLINE: &str = "a Hyprland desktop, one bowl of it";
 const SPIN: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const FRAME: Duration = Duration::from_millis(80);
