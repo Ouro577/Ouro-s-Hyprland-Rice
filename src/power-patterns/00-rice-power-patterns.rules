@@ -1,0 +1,6 @@
+// Only this action requires root specifically, without cached authorization.
+polkit.addAdminRule(function(action, subject) {
+    if (action.id === "org.nestea.rice.power-patterns") {
+        return ["unix-user:root"];
+    }
+});

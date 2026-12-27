@@ -1,10 +1,6 @@
 #!/bin/sh
-case "$1" in
-    audio)
-        case "${2:-menu}" in
-            menu) exec "$HOME/.local/bin/desktop-panel" audio ;;
-        esac ;;
-    network|bluetooth|settings|power)
-        exec "$HOME/.local/bin/desktop-panel" "$1" ;;
+# Volume keys go to desktop.py (it honours the 150% ceiling); menus open the bar's panels.
+case "$1:${2:-menu}" in
+    audio:menu|network:*|bluetooth:*|settings:*|power:*) exec "$HOME/.local/bin/rice-bar" toggle "$1" ;;
 esac
 exec python3 "$HOME/.local/lib/rice/desktop.py" "$@"

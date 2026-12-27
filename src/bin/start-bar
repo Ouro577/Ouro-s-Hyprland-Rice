@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
+# Hyprland runs this once its Wayland socket exists.
 set -euo pipefail
-# Hyprland's startup event runs after the Wayland socket exists. Import that
-# environment before starting the supervised user service.
+bin=$HOME/.local/bin
 systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE DISPLAY
-if command -v rice-night-mode >/dev/null 2>&1; then
-    rice-night-mode restore >/dev/null 2>&1 &
-fi
-if systemctl --user cat rice-bar.service >/dev/null 2>&1; then
-    systemctl --user reset-failed rice-bar.service
-    systemctl --user start rice-bar.service
-    if [[ -f $HOME/.local/state/rice/tutorial-pending ]]; then
-        "$HOME/.local/bin/rice-tutorial" --first-run >/dev/null 2>&1 &
-    fi
-else
-    exec quickshell --path "$HOME/.local/share/rice/source/src/quickshell/shell.qml"
+"$bin/rice-theme" restore >/dev/null 2>&1 || true
+"$bin/rice-night-mode" restore >/dev/null 2>&1 &
+systemctl --user reset-failed rice-bar.service 2>/dev/null || true
+systemctl --user start rice-bar.service
+if [[ -f $HOME/.local/state/rice/tutorial-pending ]]; then
+    "$bin/rice-tutorial" --first-run >/dev/null 2>&1 &
 fi

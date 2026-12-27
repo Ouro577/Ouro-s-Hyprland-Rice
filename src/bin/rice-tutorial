@@ -34,7 +34,7 @@ PAGES = [
      'Print saves a screenshot. Super + Shift + S selects a region. Super + Shift + V opens clipboard history.'),
     ('You are ready',
      'Close this tour and use the real desktop.',
-     'Super + Space searches desktop actions. Open this tour again from Quick settings → Rice → Tutorial.'),
+     'Super + Space searches desktop actions. Open this tour again from Quick settings → Tools → Tutorial.'),
 ]
 
 
@@ -102,7 +102,7 @@ def surface(content, style=None, name=None):
     return Surface(content, style, name)
 
 
-# Mirror the inert branch of panels.py's shared Sound widget builders.
+# Drawn copies of the Sound rows; they do nothing.
 def make_label(text, css=None):
     item = Gtk.Label(label=str(text), xalign=0)
     item.set_max_width_chars(28)
@@ -268,8 +268,7 @@ def quick_settings_card():
     card.pack_start(label('MEDIA SOURCES', 'quick-section'), False, False, 8)
     card.pack_start(quick_source_row('♫', 'Spotify app', 'Show playback controls while open', True), False, False, 0)
     card.pack_start(quick_source_row('◌', 'Browser players', 'Spotify Web, SoundCloud, YouTube Music', False), False, False, 0)
-    card.pack_start(label('RICE', 'quick-section'), False, False, 8)
-    card.pack_start(quick_row('', 'Update history', 'New, old and ignored updates'), False, False, 0)
+    card.pack_start(label('TOOLS', 'quick-section'), False, False, 8)
     card.pack_start(quick_row('?', 'Tutorial', 'Tour the desktop with safe mock windows'), False, False, 0)
     return surface(card, name='quick-card')
 
@@ -410,7 +409,7 @@ class Tutorial(Gtk.Window):
         stage.set_valign(Gtk.Align.CENTER)
         self.preview.pack_start(stage, True, True, 0)
         if self.index == 0:
-            stage.pack_start(mock_window('Kitty', ['$ fastfetch', 'Hyprland  ·  Lua  ·  QuickShell',
+            stage.pack_start(mock_window('Kitty', ['$ fastfetch', 'Hyprland  ·  Lua  ·  Rust',
                                                     'A quiet place to work.'], 340), True, True, 0)
             stage.pack_start(mock_window('Files', ['Home', 'Documents', 'Pictures', 'Downloads'], 290),
                              True, True, 0)

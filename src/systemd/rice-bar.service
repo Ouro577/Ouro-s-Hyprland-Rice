@@ -1,5 +1,5 @@
 [Unit]
-Description=Rice QuickShell status bar
+Description=Rice bar
 After=graphical-session.target
 StartLimitIntervalSec=30
 StartLimitBurst=8
@@ -7,7 +7,8 @@ StartLimitBurst=8
 [Service]
 Type=simple
 Environment="PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-ExecStart=quickshell --path %h/.local/share/rice/source/src/quickshell/shell.qml
+Environment=GSK_RENDERER=cairo
+ExecStart=%h/.local/bin/rice-bar
 Restart=always
 RestartSec=1
 

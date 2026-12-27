@@ -1,0 +1,107 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "favorites": [],
+  "theme": {
+    "dark": {
+      "name": "rice-mono"
+    }
+  },
+  "fallbacks": [],
+  "search_files_in_root": false,
+  "providers": {
+    "ai": {
+      "enabled": false
+    },
+    "browser-extension": {
+      "enabled": false
+    },
+    "calculator": {
+      "enabled": false
+    },
+    "clipboard": {
+      "enabled": false
+    },
+    "dictation": {
+      "enabled": false
+    },
+    "files": {
+      "enabled": false
+    },
+    "font": {
+      "enabled": false
+    },
+    "manage-shortcuts": {
+      "enabled": false
+    },
+    "media": {
+      "enabled": false
+    },
+    "power": {
+      "enabled": false
+    },
+    "raycast-compat": {
+      "enabled": false
+    },
+    "snippets": {
+      "enabled": false
+    },
+    "system": {
+      "enabled": false
+    },
+    "theme": {
+      "enabled": false
+    },
+    "wm": {
+      "enabled": false
+    },
+    "developer": {
+      "enabled": false
+    },
+    "core": {
+      "entrypoints": {
+        "forget-telemetry": {
+          "enabled": false
+        },
+        "inspect-local-storage": {
+          "enabled": false
+        },
+        "list-extensions": {
+          "enabled": false
+        },
+        "manage-fallback": {
+          "enabled": false
+        },
+        "oauth-token-store": {
+          "enabled": false
+        },
+        "open-default-config": {
+          "enabled": false
+        },
+        "report-bug": {
+          "enabled": false
+        },
+        "search-builtin-icons": {
+          "enabled": false
+        },
+        "search-emojis": {
+          "enabled": false
+        },
+        "search-tray": {
+          "enabled": false
+        },
+        "show-logs": {
+          "enabled": false
+        },
+        "sponsor": {
+          "enabled": false
+        },
+        "store": {
+          "enabled": false
+        },
+        "reload-scripts": {
+          "enabled": false
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 
 PREFERENCES = Path.home() / '.config/rice/display-layout.tsv'
@@ -102,21 +101,3 @@ def apply_layout(output, layout):
         raise
     finally:
         tmp.unlink(missing_ok=True)
-
-
-def status():
-    import rice_status
-    print(json.dumps(rice_status.display(), ensure_ascii=False))
-
-
-if __name__ == '__main__':
-    try:
-        if len(sys.argv) == 2 and sys.argv[1] == 'status':
-            status()
-        else:
-            raise ValueError('Usage: display.py status')
-    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        if len(sys.argv) == 2 and sys.argv[1] == 'status':
-            print(json.dumps({'text': '', 'tooltip': str(exc)}))
-        else:
-            raise

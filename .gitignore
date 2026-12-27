@@ -2,11 +2,11 @@
 *
 !.gitignore
 !README.md
-!Installer
-!install.sh
-!WiFi-Options.example.json
-!Bluetooth-Options.example.json
-!Media-Options.example.json
+!install
+!docs/
+!docs/**
+!tests/
+!tests/**
 !src/
 !src/**
 !wallpaper/
@@ -35,3 +35,6 @@ dev/
 **/*.db
 src/native/rice-actions
 src/native/rice-status
+**/target/
+*.backup-*
+*.bak*

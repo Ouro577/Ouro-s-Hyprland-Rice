@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Mouse cursor style and size: rice-cursor status | set THEME | size N | giant | restore"""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+HOME = Path.home()
+ROOTS = [HOME / '.local/share/icons', HOME / '.icons', Path('/usr/share/icons')]
+STATE = HOME / '.config/rice/cursor.json'
+LUA = HOME / '.config/rice/cursor.lua'
+CACHE = HOME / '.cache/rice/cursors'
+SIZES = range(16, 65)
+GIANT = HOME / '.local/share/icons/rice-giant'
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def current():
+    try:
+        d = json.loads(STATE.read_text())
+        return str(d['theme']), int(d['size'])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 'capitaine-cursors', 28
+
+
+def installed():
+    found = {}
+    for root in ROOTS:
+        for d in sorted(root.glob('*/cursors')):
+            name = d.parent.name
+            arrow = next((d / n for n in ('left_ptr', 'default') if (d / n).exists()), None)
+            # "-Right" sets are left-handed mirrors of the same style.
+            if arrow and re.fullmatch(r'[\w.+-]+', name) and not name.endswith('-Right') and name != GIANT.name:
+                found.setdefault(name, arrow)
+    return dict(sorted(found.items(), key=lambda x: x[0].lower()))
+
+
+def frame(path, want):
+    """First frame nearest to a nominal size: (image, hotspot x, hotspot y)."""
+    from PIL import Image
+    data = path.read_bytes()
+    magic, header, _, count = struct.unpack_from('<4s3I', data)
+    if magic != b'Xcur':
+        raise ValueError('not an Xcursor file')
+    toc = [struct.unpack_from('<3I', data, header + 12 * i) for i in range(count)]
+    pos = min((abs(size - want), pos) for kind, size, pos in toc if kind == 0xfffd0002)[1]
+    w, h, x, y = struct.unpack_from('<4I', data, pos + 16)
+    # Pixels are premultiplied BGRA after a 36-byte chunk header.
+    return Image.frombytes('RGBA', (w, h), data[pos + 36:pos + 36 + w * h * 4], 'raw', 'BGRa'), x, y
+
+
+def preview(name, arrow):
+    """First frame of the arrow (Xcursor file) as a PNG, cached."""
+    out = CACHE / f'{name}.png'
+    if out.exists() and out.stat().st_mtime >= arrow.stat().st_ctime:
+        return out
+    from PIL import Image
+    im = frame(arrow, 48)[0]
+    im = im.crop(im.getbbox())
+    side = max(im.size)
+    square = Image.new('RGBA', (side, side))
+    square.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(f'{name}.{os.getpid()}.tmp')
+    square.save(tmp, 'PNG')
+    tmp.replace(out)
+    return out
+
+
+def status():
+    theme, size = current()
+    rows, seen = [], {}
+    for name, arrow in installed().items():
+        try:
+            png = preview(name, arrow)
+            look = png.read_bytes()
+        except (OSError, ValueError, ImportError, struct.error):
+            png, look = '', name
+        # Hide exact look-alikes, but never the one in use.
+        if look in seen and name != theme:
+            continue
+        if look in seen:
+            rows.pop(seen[look])
+        seen[look] = len(rows)
+        label = re.sub(r'\bcursors?\b', '', name.replace('-', ' ')).split()
+        rows.append(dict(id=name, name=' '.join(w[:1].upper() + w[1:] for w in label), preview=str(png)))
+    print(json.dumps(dict(theme=theme, size=size, themes=rows)))
+
+
+def gtk_ini(path, theme, size):
+    lines = path.read_text().splitlines() if path.exists() else ['[Settings]']
+    lines = [l for l in lines if not l.startswith(('gtk-cursor-theme-name', 'gtk-cursor-theme-size'))]
+    at = lines.index('[Settings]') + 1 if '[Settings]' in lines else 0
+    if not at:
+        lines.insert(0, '[Settings]')
+        at = 1
+    lines[at:at] = [f'gtk-cursor-theme-name={theme}', f'gtk-cursor-theme-size={size}']
+    write(path, '\n'.join(lines) + '\n')
+
+
+def apply(theme, size):
+    write(STATE, json.dumps(dict(theme=theme, size=size)) + '\n')
+    write(LUA, '-- Written by rice-cursor; edits are overwritten.\n'
+               f'hl.env("XCURSOR_THEME", "{theme}")\n'
+               f'hl.env("XCURSOR_SIZE", "{size}")\n'
+               f'hl.env("HYPRCURSOR_SIZE", "{size}")\n')
+    for v in '34':
+        gtk_ini(HOME / f'.config/gtk-{v}.0/settings.ini', theme, size)
+    if os.environ.get('RICE_FILES_ONLY'):
+        return
+    for cmd in (['gsettings', 'set', 'org.gnome.desktop.interface', 'cursor-theme', theme],
+                ['gsettings', 'set', 'org.gnome.desktop.interface', 'cursor-size', str(size)],
+                ['hyprctl', 'setcursor', theme, str(size)]):
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f'rice-cursor: {cmd[0]}: {e}', file=sys.stderr)
+    shutil.rmtree(GIANT, ignore_errors=True)
+
+
+def screen_height():
+    try:
+        out = subprocess.run(['hyprctl', 'monitors', '-j'], capture_output=True, text=True, timeout=5, check=False).stdout
+        screens = json.loads(out)
+        m = next((m for m in screens if m.get('focused')), screens[0])
+        return m['width'] if m.get('transform', 0) % 2 else m['height']
+    except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError):
+        return 1080
+
+
+def giant():
+    """Joke: a cursor half the screen tall. Not saved, so any pick or a new login ends it."""
+    from PIL import Image
+    theme, _ = current()
+    src = installed()[theme].parent
+    tall = screen_height() // 2
+    shutil.rmtree(GIANT, ignore_errors=True)
+    (GIANT / 'cursors').mkdir(parents=True)
+    write(GIANT / 'index.theme', f'[Icon Theme]\nName=Giant\nInherits={theme}\n')
+    for names in (('left_ptr', 'default'), ('pointer', 'hand2', 'hand1'), ('text', 'xterm')):
+        path = next((src / n for n in names if (src / n).exists()), None)
+        if not path:
+            continue
+        im, x, y = frame(path, 512)
+        # Measure the solid shape, not its soft shadow.
+        box = im.getchannel('A').point(lambda v: 255 * (v > 200)).getbbox() or im.getbbox()
+        im = im.crop(box)
+        k = tall / im.height
+        im = im.resize((max(1, round(im.width * k)), tall), Image.LANCZOS)
+        x, y = (min(max(round((v - o) * k), 0), m - 1) for v, o, m in ((x, box[0], im.width), (y, box[1], im.height)))
+        # Xcursor: file header, one table entry, then one image chunk.
+        data = struct.pack('<4s3I', b'Xcur', 16, 0x10000, 1) + struct.pack('<3I', 0xfffd0002, tall, 28)
+        data += struct.pack('<9I', 36, 0xfffd0002, tall, 1, im.width, im.height, x, y, 0)
+        data += im.convert('RGBa').tobytes('raw', 'RGBa')
+        head = len(data) - im.width * im.height * 4
+        px = bytearray(data[head:])
+        px[0::4], px[2::4] = px[2::4], px[0::4]
+        (GIANT / 'cursors' / names[0]).write_bytes(data[:head] + px)
+        for n in names[1:]:
+            (GIANT / 'cursors' / n).symlink_to(names[0])
+    subprocess.run(['hyprctl', 'setcursor', GIANT.name, str(tall)], capture_output=True, timeout=5, check=False)
+
+
+def main(args):
+    # One change at a time, in the order they were asked for.
+    if args != ['status']:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        lock = open(STATE.with_name('.cursor.lock'), 'w')
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    theme, size = current()
+    if args == ['status']:
+        status()
+    elif len(args) == 2 and args[0] == 'set' and args[1] in installed():
+        apply(args[1], size)
+    elif len(args) == 2 and args[0] == 'size' and args[1].isdigit() and int(args[1]) in SIZES:
+        apply(theme, int(args[1]))
+    elif args == ['restore']:
+        found = installed()
+        apply(theme if theme in found or not found else 'Adwaita' if 'Adwaita' in found else next(iter(found)), size)
+    elif args == ['giant']:
+        giant()
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

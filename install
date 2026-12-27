@@ -1,0 +1,13 @@
+#!/bin/sh
+# Builds the installer, then opens it. All options go straight to it: ./install --help
+set -eu
+repo=$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
+[ "$(id -u)" -ne 0 ] || { echo "Run this as your normal user, not root."; exit 1; }
+if ! command -v cargo >/dev/null 2>&1 || ! command -v cc >/dev/null 2>&1; then
+    command -v pacman >/dev/null 2>&1 || { echo "Install Rust and a C compiler first."; exit 1; }
+    echo "The installer is written in Rust, so Rust and gcc are needed first."
+    sudo pacman -S --needed rust gcc
+fi
+echo "Preparing the installer..."
+cargo build --quiet --release --locked --manifest-path "$repo/src/installer/Cargo.toml" --target-dir "$repo/src/installer/target"
+RICE_REPO=$repo exec "$repo/src/installer/target/release/rice-installer" "$@"

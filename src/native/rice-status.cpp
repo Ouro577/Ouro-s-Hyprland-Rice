@@ -1,4 +1,4 @@
-// Long-lived status stream for QuickShell. Slow device queries run in worker
+// Long-lived status stream for the bar. Slow device queries run in worker
 // threads; each tier emits changed fields as soon as they are ready.
 #include <QCoreApplication>
 #include <QCryptographicHash>

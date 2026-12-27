@@ -1,11 +1,7 @@
 #!/bin/sh
+# Open or close one panel. External displays have their own window; the rest is in rice-bar.
 page=${1:-settings}
-case "$page" in
-    updates:*) exec python3 "$HOME/.local/lib/rice/panels.py" "$page" ;;
-esac
-if command -v gdbus >/dev/null && gdbus call --session --dest org.nestea.DesktopControls \
-    --object-path /org/nestea/DesktopControls --method org.gtk.Actions.Activate \
-    "$page" '[]' '{}' >/dev/null 2>&1; then
-    exit 0
+if [ "$page" = display ]; then
+    exec python3 "$HOME/.local/lib/rice/display_panel.py"
 fi
-exec python3 "$HOME/.local/lib/rice/panels.py" "$page"
+exec "$HOME/.local/bin/rice-bar" toggle "$page"

@@ -163,8 +163,7 @@ static int brightness(const QString &name, const QStringList &args) {
     return run("brightnessctl", {"set", name == "up" ? "5%+" : "5%-"});
 }
 static int toggleSettings() {
-    return run("quickshell", {"ipc", "--path", home() + "/.local/share/rice/source/src/quickshell/shell.qml",
-                              "call", "settings", "toggle"});
+    return run(home() + "/.local/bin/rice-bar", {"toggle", "settings"});
 }
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
@@ -186,30 +185,6 @@ int main(int argc, char **argv) {
             command.endsWith("-on");
         result = writeObject(options("Media-Options.json"), value);
     } else if (command == "rice-show-settings") result = toggleSettings();
-    else if (command == "rice-show-update") {
-        const auto sha = args.value(0);
-        if (QRegularExpression("^[0-9a-fA-F]{12}$").match(sha).hasMatch())
-            result = launch(bin("desktop-panel"), {"updates:" + sha});
-    } else if (command == "rice-update-ignore") {
-        const auto sha = args.value(0);
-        if (QRegularExpression("^[0-9a-fA-F]{12}$").match(sha).hasMatch()) {
-            auto data = readObject(state("update.json"));
-            auto updates = data.value("updates").toObject();
-            auto entry = updates.value(sha).toObject();
-            if (!entry.isEmpty() && entry.value("kind").toString() != "mandatory") {
-                entry["new"] = false;
-                updates[sha] = entry;
-                data["updates"] = updates;
-                int count = 0;
-                for (const auto &value : updates)
-                    if (value.toObject().value("new").toBool() &&
-                        value.toObject().value("applied").toDouble() == 0) ++count;
-                data["count"] = count;
-                data["available"] = count > 0;
-                result = writeObject(state("update.json"), data);
-            }
-        }
-    } else if (command == "rice-update-check") result = launch(bin("rice-update"), {"check"});
     else if (command == "rice-workspace-focus") {
         bool valid = false;
         const int workspace = args.value(0).toInt(&valid);
@@ -227,8 +202,6 @@ int main(int argc, char **argv) {
     else if (command == "rice-clipboard") result = launch(bin("clipboard-menu"));
     else if (command == "rice-system-monitor") result = launch("kitty", {"btop"});
     else if (command == "rice-desktop-config") result = launch("code", {home() + "/.local/share/rice/source"});
-    else if (command == "rice-share-idea") result = launch("xdg-open", {
-        "https://github.com/SandwichEater577/Nestea-s-Hyprland-Rice/issues/new"});
     else if (command == "rice-vscode-menu" || command == "rice-vscode-folder" ||
              command == "rice-vscode-focus")
         result = launch(bin("vscode-menu"), command.endsWith("-menu") ? QStringList{} :

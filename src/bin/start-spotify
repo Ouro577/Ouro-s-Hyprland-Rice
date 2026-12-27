@@ -2,7 +2,7 @@
 # Session startup respects the desktop Spotify preference on every machine.
 options="$HOME/.config/rice/Media-Options.json"
 if [ -f "$options" ] && command -v jq >/dev/null 2>&1; then
-    enabled=$(jq -r '.desktop_spotify // true' "$options" 2>/dev/null)
+    enabled=$(jq -r '.desktop_spotify != false' "$options" 2>/dev/null)
     [ "$enabled" = true ] || exit 0
 fi
 command -v spotify-launcher >/dev/null 2>&1 || exit 0

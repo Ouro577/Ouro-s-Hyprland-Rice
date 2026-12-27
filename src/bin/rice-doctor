@@ -1,47 +1,47 @@
 #!/usr/bin/env python3
-"""Read-only diagnostics for a rice installation."""
-import json
+"""Read-only health check for an installed rice."""
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 
 HOME = Path.home()
-SOURCE = HOME / '.local/share/rice/source'
-BIN = HOME / '.local/bin'
+UNITS = ('rice-bar', 'rice-hotspot', 'rice-captive-portal')
+TOOLS = ('hyprlock', 'hypridle', 'hyprpaper', 'hyprsunset', 'mako', 'kitty', 'rofi', 'nmcli',
+         'bluetoothctl', 'wpctl', 'pactl', 'playerctl', 'brightnessctl', 'grim', 'slurp', 'wl-copy', 'cliphist')
 
 
 def run(*args):
     try:
-        result = subprocess.run(args, text=True, capture_output=True, timeout=6)
-        return result.returncode, (result.stdout or result.stderr).strip()
+        r = subprocess.run(args, text=True, capture_output=True, timeout=6)
+        return r.returncode, (r.stdout or r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired) as error:
         return 1, str(error)
 
 
 def main():
-    checks = [('Source link', SOURCE.exists()),
-              ('QuickShell source', (SOURCE / 'src/quickshell/shell.qml').is_file()),
-              ('Native actions', (BIN / 'rice-actions').is_file()),
-              ('Native status', (BIN / 'rice-status').is_file()),
-              ('Settings command', (BIN / 'rice-show-settings').exists()),
-              ('GTK panels', (HOME / '.local/lib/rice/panels.py').is_file())]
-    for title, okay in checks:
-        print(f'{"OK" if okay else "MISSING":7} {title}')
-    for unit in ('rice-bar', 'rice-controls', 'rice-update-watch', 'rice-hotspot'):
+    bad = 0
+
+    def line(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(f'{"ok" if ok else "CHECK":6} {text}')
+
+    line((HOME / '.local/share/rice/source/src/config').is_dir(), 'source folder')
+    for name in ('rice-bar', 'rice-actions', 'rice-status', 'rice-show-settings', 'rice-cursor', 'rice-theme'):
+        line((HOME / '.local/bin' / name).exists(), name)
+    missing = [t for t in TOOLS if not shutil.which(t)]
+    line(not missing, 'programs' + (': missing ' + ', '.join(missing) if missing else ''))
+    for unit in UNITS:
         code, state = run('systemctl', '--user', 'is-active', unit + '.service')
-        print(f'{"OK" if code == 0 else "CHECK":7} {unit}: {state or "unknown"}')
-    code, value = run('quickshell', 'ipc', '--path',
-                      str(SOURCE / 'src/quickshell/shell.qml'), 'show')
-    print(f'{"OK" if code == 0 else "CHECK":7} QuickShell Settings IPC')
-    try:
-        update = json.loads((HOME / '.local/state/rice/update.json').read_text())
-        print('Update state:', 'error=' + str(update.get('error')) if update.get('error') else
-              'available=' + str(bool(update.get('available'))))
-    except (OSError, ValueError):
-        print('Update state: no cached check yet')
-    code, logs = run('journalctl', '--user', '-u', 'rice-bar', '-u', 'rice-controls',
-                     '-u', 'rice-update-watch', '-b', '-p', 'warning', '--no-pager', '-n', '12')
-    print('\nRecent service warnings:\n' + (logs or 'None'))
+        line(code == 0, f'{unit}: {state or "unknown"}')
+    code, errors = run('hyprctl', 'configerrors')
+    line(code == 0 and not errors, 'Hyprland config' + (': ' + errors if errors else ''))
+    _, logs = run('journalctl', '--user', *(x for u in UNITS for x in ('-u', u)),
+                  '-b', '-p', 'warning', '--no-pager', '-q', '-n', '8')
+    print('\nRecent warnings:\n' + logs if logs else '\nNo recent warnings.')
+    return 1 if bad else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

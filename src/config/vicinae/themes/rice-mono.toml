@@ -1,0 +1,32 @@
+[meta]
+name = "Rice Mono"
+description = "Matches the kitty/rofi greyscale rice"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#bdbdbd"
+accent_foreground = "#161616"
+background = "#191919"
+foreground = "#ededed"
+secondary_background = "#272727"
+border = "#3c3c3c"
+
+[colors.main_window]
+border = "#3c3c3c"
+
+[colors.settings_window]
+border = "#3c3c3c"
+
+[colors.text]
+muted = "#999999"
+placeholder = "#858585"
+selection = { background = "#494949", foreground = "#ffffff" }
+
+[colors.text.links]
+default = "#cccccc"
+visited = "#999999"
+
+[colors.input]
+border = "#3c3c3c"
+border_focus = "#8a8a8a"

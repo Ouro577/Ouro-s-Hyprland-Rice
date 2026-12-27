@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Lock screen helper: labels (battery, media, hint) and two-click power buttons.
+armed=${XDG_RUNTIME_DIR:-/tmp}/lock-armed
+refresh() { pkill -USR2 -u "$UID" -x hyprlock; }
+escape() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+case ${1:-} in
+battery)
+    for b in /sys/class/power_supply/BAT*; do
+        [[ -r $b/capacity ]] || continue
+        icon=󰁹; [[ $(<"$b/status") == Charging ]] && icon=󰂄
+        echo "$icon  $(<"$b/capacity")%"; break
+    done ;;
+media)
+    s=$(playerctl status 2>/dev/null) || exit 0
+    icon=󰐊; [[ $s == Playing ]] && icon=󰏤
+    t=$(playerctl metadata --format '{{title}} · {{artist}}' 2>/dev/null)
+    t=${t% · }; ((${#t} > 60)) && t=${t:0:59}…
+    [[ -n $t ]] && printf '%s  %s\n' "$icon" "$t" | escape ;;
+toggle) playerctl play-pause 2>/dev/null; sleep 0.2; refresh ;;
+hint)
+    [[ -r $armed ]] && read -r what _ <"$armed" || exit 0
+    case $what in reboot) echo 'Click again to restart' ;; poweroff) echo 'Click again to power off' ;; esac ;;
+suspend) systemctl suspend ;;
+reboot|poweroff)
+    now=$(date +%s); what='' at=0
+    [[ -r $armed ]] && read -r what at <"$armed"
+    if [[ $what == "$1" ]] && ((now - at <= 4)); then
+        rm -f "$armed"
+        [[ -n ${LOCK_ACTION_DRY:-} ]] && { echo "would $1"; exit; }
+        exec systemctl "$1"
+    fi
+    echo "$1 $now" >"$armed"; refresh
+    sleep 4
+    # Only clear our own click, not a newer one.
+    [[ -r $armed && $(<"$armed") == "$1 $now" ]] && rm -f "$armed"
+    refresh ;;
+*) echo "usage: lock-action battery|media|toggle|hint|suspend|reboot|poweroff" >&2; exit 2 ;;
+esac

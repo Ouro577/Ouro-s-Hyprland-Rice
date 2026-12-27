@@ -1,0 +1,88 @@
+configuration {
+    modi: "drun,run,window";
+    show-icons: false;
+    font: "Adwaita Sans 11";
+    display-drun: "Apps";
+    display-run: "Run";
+    display-window: "Windows";
+    drun-display-format: "{name}";
+    matching: "fuzzy";
+    sort: true;
+    cycle: true;
+    scroll-method: 0;
+}
+* {
+    background-color: transparent;
+    border-color: #3c3c3c;
+    text-color: #ededed;
+}
+window {
+    width: 520px;
+    location: center;
+    anchor: center;
+    border: 1px;
+    border-color: #3c3c3c;
+    border-radius: 16px;
+    background-color: #191919;
+}
+mainbox {
+    padding: 16px;
+    spacing: 12px;
+    children: [inputbar,message,listview];
+}
+inputbar {
+    children: [prompt,entry];
+    spacing: 12px;
+    padding: 13px;
+    border: 0px;
+    border-color: #ffffff;
+    background-color: #272727;
+    border-radius: 10px;
+}
+prompt {
+    text-color: #bdbdbd;
+}
+entry {
+    placeholder: "Search…";
+    placeholder-color: #858585;
+}
+message {
+    padding: 8px 10px;
+    border: 0px;
+    border-color: #ffffff;
+}
+textbox {
+    text-color: #b0b0b0;
+}
+listview {
+    border: 0px;
+    lines: 7;
+    columns: 1;
+    fixed-height: false;
+    spacing: 4px;
+    scrollbar: false;
+}
+element {
+    padding: 12px;
+    spacing: 10px;
+    border-radius: 9px;
+    text-color: #ffffff;
+}
+element normal.normal, element alternate.normal, element normal.active, element alternate.active {
+    background-color: transparent;
+    text-color: #c5c5c5;
+}
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: #333333;
+    text-color: #ffffff;
+}
+element-text {
+    vertical-align: 0.5;
+    background-color: inherit;
+    text-color: inherit;
+}
+element-icon {
+    size: 18px;
+    background-color: inherit;
+    text-color: inherit;
+}

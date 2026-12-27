@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Sample a wallpaper and publish a high-contrast palette for QuickShell."""
+"""Sample a wallpaper and publish a high-contrast palette for the bar."""
 import json
+import fcntl
 import hashlib
 import os
 from pathlib import Path
@@ -10,10 +11,9 @@ import sys
 HOME = Path.home()
 STATE = HOME / '.local/state/rice'
 CACHE = HOME / '.cache/rice/wallpaper-palettes'
-VERSION = 1
-DEFAULT = {'background': '#161616', 'foreground': '#e4e4e4',
-           'border': '#3b3b3b', 'muted': '#a3a3a3', 'accent': '#dedede',
-           'accent_foreground': '#181818', 'hover': '#303030', 'scheme': 'dark'}
+VERSION = 2
+from colorlab import derive as _derive
+DEFAULT = _derive('#161618', '#ececee', '#3d8bfd', 'dark')
 
 
 def luminance(rgb):
@@ -52,23 +52,25 @@ def sample(path):
         base = [v / count for v in sums]
     else:
         base = [190, 190, 190]
-    # A dark panel remains legible over almost any wallpaper. The sampled
-    # lightness picks its brightness and the sampled hue colors the accent.
-    light = avg > .63
-    bg = (239, 239, 239) if light else (22, 22, 22)
-    fg = (24, 24, 24) if light else (228, 228, 228)
-    target = 75 if light else 185
-    spread = [v - sum(base) / 3 for v in base]
-    accent = [target + v * .55 for v in spread]
-    accent = [max(45 if light else 120, min(125 if light else 225, v)) for v in accent]
-    # Ensure the accent itself has readable label text.
-    accent_text = (255, 255, 255) if luminance(accent) < .18 else (18, 18, 18)
-    return dict(background=color(bg), foreground=color(fg),
-                border='#b8b8b8' if light else '#3b3b3b',
-                muted='#646464' if light else '#a3a3a3', accent=color(accent),
-                accent_foreground=color(accent_text),
-                hover='#dedede' if light else '#303030',
-                scheme='light' if light else 'dark')
+    # Scheme follows wallpaper brightness. Surfaces carry a whisper of the wallpaper hue;
+    # the accent takes the hue at a fixed, readable lightness (neutral walls -> neutral accent).
+    from colorlab import derive, oklch, to_oklch, rgb_hex, contrast
+    light = avg > .55
+    _, c, h = to_oklch(rgb_hex([v / 255 for v in base]))
+    tint = min(c, 0.06) * 0.25
+    bg = oklch(0.975 if light else 0.185, tint, h)
+    fg = oklch(0.22 if light else 0.93, tint * 0.6, h)
+    if c < 0.035:
+        accent = oklch(0.40 if light else 0.82, 0.0, h)
+    else:
+        accent = oklch(0.55 if light else 0.78, max(0.09, min(c * 1.4, 0.16)), h)
+        # keep accent usable as text on bg
+        for _ in range(20):
+            if contrast(accent, bg) >= 3.2:
+                break
+            L, cc, hh = to_oklch(accent)
+            accent = oklch(L + (-0.03 if light else 0.03), cc, hh)
+    return derive(bg, fg, accent, 'light' if light else 'dark')
 
 
 def palette(path):
@@ -80,7 +82,7 @@ def palette(path):
     saved = CACHE / (key + '.json')
     try:
         values = json.loads(saved.read_text())
-        if all(isinstance(values.get(name), str) for name in DEFAULT):
+        if all(name in values for name in DEFAULT):
             return values
     except (OSError, ValueError, TypeError, AttributeError):
         pass
@@ -107,8 +109,19 @@ def replace_changed(dest, data):
 
 
 def publish(values):
+    from themes import CONFIG, current, palette as theme_palette, apply, wallpaper_colors
     STATE.mkdir(parents=True, exist_ok=True)
-    replace_changed(STATE / 'palette.json', json.dumps(values, sort_keys=True) + '\n')
+    # Serialize wallpaper updates with clicks in Settings. Recheck selection
+    # inside the lock so a completed fixed-theme choice cannot be overwritten.
+    with (STATE / 'theme.lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if (CONFIG / 'theme').exists():
+            name = current()
+            if name == 'wallpaper':
+                apply(name, values=values)
+                return values
+            values = theme_palette(name)
+        replace_changed(STATE / 'palette.json', json.dumps(values, sort_keys=True) + '\n')
     return values
 
 

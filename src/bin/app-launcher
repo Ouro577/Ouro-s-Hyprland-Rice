@@ -1,0 +1,4 @@
+#!/bin/sh
+# Vicinae when it is installed, Rofi otherwise.
+command -v vicinae >/dev/null 2>&1 && vicinae toggle && exit 0
+exec rofi -show drun

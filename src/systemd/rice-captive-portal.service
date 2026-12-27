@@ -1,0 +1,12 @@
+[Unit]
+Description=Open Wi-Fi login pages in the default browser
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/rice/captive_portal.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

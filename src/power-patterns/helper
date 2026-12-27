@@ -1,0 +1,37 @@
+#!/usr/bin/python3 -I
+"""Root-owned polkit entry point: authenticate or validate and save patterns."""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+if os.geteuid() != 0:
+    sys.exit('Root authentication required.')
+if sys.argv[1:] == ['authenticate']:
+    sys.exit(0)
+if sys.argv[1:] != ['save']:
+    sys.exit('Use authenticate or save.')
+try:
+    data = json.loads(sys.stdin.read(4097))
+    if not isinstance(data, dict) or set(data) != {'shutdown', 'restart'}:
+        raise ValueError('Invalid actions')
+    for value in data.values():
+        if not isinstance(value, str) or (value and (not 4 <= len(value) <= 20 or any(c not in 'LMR' for c in value))):
+            raise ValueError('Invalid pattern')
+    a, b = data.values()
+    if a and b and (a.startswith(b) or b.startswith(a)):
+        raise ValueError('Patterns overlap')
+    target = Path('/etc/rice-power-patterns.json')
+    with tempfile.NamedTemporaryFile(mode='w', dir='/etc', prefix='.rice-power-', delete=False) as stream:
+        temporary = Path(stream.name)
+        json.dump(data, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    try:
+        temporary.chmod(0o644)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+except (OSError, ValueError, TypeError) as exc:
+    sys.exit(str(exc))
