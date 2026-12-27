@@ -295,8 +295,9 @@ impl App {
             return self.install(false);
         }
         let o = self.options();
+        let pull = !self.flags.no_pull && self.ctx.repo.join(".git").exists();
         let lines = vec![
-            "get the newest version with git".to_string(),
+            if pull { "get the newest version with git" } else { "install the version in this folder" }.to_string(),
             "save your current desktop first".into(),
             "keep your theme, settings and local.lua".into(),
             "replace edits made inside the rice's own files (the backup has them)".into(),
@@ -305,7 +306,7 @@ impl App {
             return false;
         }
         let repo = self.ctx.repo.to_string_lossy().into_owned();
-        if !self.flags.no_pull && self.ctx.repo.join(".git").exists() {
+        if pull {
             let ctx = &self.ctx;
             let head = || ctx.read("git", &["-C", &repo, "rev-parse", "HEAD"]);
             let before = head();
