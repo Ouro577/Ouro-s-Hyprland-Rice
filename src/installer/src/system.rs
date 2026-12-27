@@ -354,7 +354,12 @@ impl Ctx {
             return Ok("skipped, no Hyprland".into());
         }
         let config = self.home.join(".config/hypr/hyprland.lua");
-        let out = self.command("Hyprland").args(["--verify-config", "--config"]).arg(&config).output().map_err(|e| e.to_string())?;
+        let mut check = self.command("Hyprland");
+        // Hyprland refuses to start without one, even just to read a file.
+        if env::var_os("XDG_RUNTIME_DIR").is_none() {
+            check.env("XDG_RUNTIME_DIR", self.work_dir());
+        }
+        let out = check.args(["--verify-config", "--config"]).arg(&config).output().map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
         if text.contains("config ok") {
             return Ok("no errors".into());
